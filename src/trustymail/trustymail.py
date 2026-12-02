@@ -598,6 +598,9 @@ def dmarc_scan(resolver, domain):
                     "rf",
                     "p",
                     "sp",
+                    # Policy for non-existent subdomains, from RFC 9091
+                    # (https://www.rfc-editor.org/rfc/rfc9091#section-4.1)
+                    "np",
                     "adkim",
                     "aspf",
                     "fo",
@@ -623,6 +626,14 @@ def dmarc_scan(resolver, domain):
                         domain.valid_dmarc = False
                     else:
                         domain.dmarc_subdomain_policy = tag_dict[tag]
+                elif tag == "np":
+                    if tag_dict[tag] not in ["none", "quarantine", "reject"]:
+                        msg = (
+                            "Unknown DMARC non-existent subdomain policy "
+                            f"{tag_dict[tag]}"
+                        )
+                        handle_syntax_error("[DMARC]", domain, f"{msg}")
+                        domain.valid_dmarc = False
                 elif tag == "fo":
                     values = tag_dict[tag].split(":")
                     if "0" in values and "1" in values:
