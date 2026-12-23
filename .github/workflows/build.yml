@@ -228,8 +228,9 @@ jobs:
             python-version: "3.8"
           - platform: ubuntu-24.04
             python-version: "3.9"
-          - platform: ubuntu-22.04-arm
-            python-version: "3.7"
+          # Even ubuntu-22.04-arm doesn't support Python 3.7
+          # - platform: ubuntu-22.04-arm
+          #   python-version: "3.7"
           - platform: ubuntu-24.04-arm
             python-version: "3.8"
           - platform: ubuntu-24.04-arm
@@ -471,8 +472,9 @@ jobs:
             python-version: "3.8"
           - platform: ubuntu-24.04
             python-version: "3.9"
-          - platform: ubuntu-22.04-arm
-            python-version: "3.7"
+          # Even ubuntu-22.04-arm doesn't support Python 3.7
+          # - platform: ubuntu-22.04-arm
+          #   python-version: "3.7"
           - platform: ubuntu-24.04-arm
             python-version: "3.8"
           - platform: ubuntu-24.04-arm
