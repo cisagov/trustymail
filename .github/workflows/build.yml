@@ -216,8 +216,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - platform: macos-latest
+            python-version: "3.7"
+          - platform: macos-latest
+            python-version: "3.8"
+          - platform: macos-latest
+            python-version: "3.9"
           - platform: ubuntu-22.04
             python-version: "3.7"
+          - platform: ubuntu-24.04
+            python-version: "3.8"
+          - platform: ubuntu-24.04
+            python-version: "3.9"
+          - platform: ubuntu-22.04-arm
+            python-version: "3.7"
+          - platform: ubuntu-24.04-arm
+            python-version: "3.8"
+          - platform: ubuntu-24.04-arm
+            python-version: "3.9"
+          - platform: windows-latest
+            python-version: "3.7"
+          - platform: windows-latest
+            python-version: "3.8"
+          - platform: windows-latest
+            python-version: "3.9"
         # We test on all of the latest platforms available to use with GitHub-
         # hosted runners for public repositories.
         platform:
@@ -226,8 +248,6 @@ jobs:
           - ubuntu-latest
           - windows-latest
         python-version:
-          - "3.8"
-          - "3.9"
           - "3.10"
           - "3.11"
           - "3.12"
@@ -354,11 +374,13 @@ jobs:
         include:
           - os: ubuntu-22.04
             python-version: "3.7"
+          - os: ubuntu-24.04
+            python-version: "3.8"
+          - os: ubuntu-24.04
+            python-version: "3.9"
         os:
           - ubuntu-latest
         python-version:
-          - "3.8"
-          - "3.9"
           - "3.10"
           - "3.11"
           - "3.12"
@@ -437,8 +459,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - platform: macos-latest
+            python-version: "3.7"
+          - platform: macos-latest
+            python-version: "3.8"
+          - platform: macos-latest
+            python-version: "3.9"
           - platform: ubuntu-22.04
             python-version: "3.7"
+          - platform: ubuntu-24.04
+            python-version: "3.8"
+          - platform: ubuntu-24.04
+            python-version: "3.9"
+          - platform: ubuntu-22.04-arm
+            python-version: "3.7"
+          - platform: ubuntu-24.04-arm
+            python-version: "3.8"
+          - platform: ubuntu-24.04-arm
+            python-version: "3.9"
+          - platform: windows-latest
+            python-version: "3.7"
+          - platform: windows-latest
+            python-version: "3.8"
+          - platform: windows-latest
+            python-version: "3.9"
         # We test on all of the latest platforms available to use with GitHub-
         # hosted runners for public repositories.
         platform:
@@ -447,8 +491,6 @@ jobs:
           - ubuntu-latest
           - windows-latest
         python-version:
-          - "3.8"
-          - "3.9"
           - "3.10"
           - "3.11"
           - "3.12"
