@@ -222,7 +222,7 @@ jobs:
         # hosted runners for public repositories.
         platform:
           - macos-latest
-          - ubuntu-24.04-arm
+          - ubuntu-26.04-arm
           - ubuntu-latest
           - windows-latest
         python-version:
@@ -443,7 +443,7 @@ jobs:
         # hosted runners for public repositories.
         platform:
           - macos-latest
-          - ubuntu-24.04-arm
+          - ubuntu-26.04-arm
           - ubuntu-latest
           - windows-latest
         python-version:
