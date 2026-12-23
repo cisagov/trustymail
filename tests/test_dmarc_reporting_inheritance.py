@@ -27,9 +27,7 @@ class _TxtRecord:
 @pytest.fixture
 def scan_pair(monkeypatch):
     """Build a parent and subdomain scanned against fixed DNS TXT fixtures."""
-    monkeypatch.setattr(
-        "trustymail.domain.get_public_suffix", lambda _: "example.test"
-    )
+    monkeypatch.setattr("trustymail.domain.get_public_suffix", lambda _: "example.test")
     monkeypatch.setattr(trustymail.Domain, "base_domains", {})
     monkeypatch.setattr(trustymail, "check_dnssec", lambda *_: False)
 
@@ -86,9 +84,7 @@ def test_aggregate_only_local_policy_does_not_inherit_forensic(scan_pair):
     results = child.generate_results()
 
     assert results["DMARC Has Aggregate Report URI"] is True
-    assert (
-        results["DMARC Aggregate Report URIs"] == "mailto:agg-sub@example.test"
-    )
+    assert results["DMARC Aggregate Report URIs"] == "mailto:agg-sub@example.test"
     assert results["DMARC Has Forensic Report URI"] is False
     assert results["DMARC Forensic Report URIs"] is None
 
@@ -101,9 +97,7 @@ def test_forensic_only_local_policy_does_not_inherit_aggregate(scan_pair):
     assert results["DMARC Has Aggregate Report URI"] is False
     assert results["DMARC Aggregate Report URIs"] is None
     assert results["DMARC Has Forensic Report URI"] is True
-    assert (
-        results["DMARC Forensic Report URIs"] == "mailto:ruf-sub@example.test"
-    )
+    assert results["DMARC Forensic Report URIs"] == "mailto:ruf-sub@example.test"
 
 
 def test_missing_local_record_still_inherits_parent_policy_and_reporting(
@@ -118,10 +112,5 @@ def test_missing_local_record_still_inherits_parent_policy_and_reporting(
     assert results["DMARC Policy Percentage"] == 50
     assert results["DMARC Has Aggregate Report URI"] is True
     assert results["DMARC Has Forensic Report URI"] is True
-    assert (
-        results["DMARC Aggregate Report URIs"]
-        == "mailto:aggregate@example.test"
-    )
-    assert (
-        results["DMARC Forensic Report URIs"] == "mailto:failure@example.test"
-    )
+    assert results["DMARC Aggregate Report URIs"] == "mailto:aggregate@example.test"
+    assert results["DMARC Forensic Report URIs"] == "mailto:failure@example.test"
