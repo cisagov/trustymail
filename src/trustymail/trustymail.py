@@ -10,6 +10,7 @@ import logging
 import re
 import smtplib
 import socket
+import threading
 
 # Third-Party Libraries
 import dns.resolver
@@ -21,6 +22,12 @@ from .domain import Domain, get_public_suffix
 
 # A cache for SMTP scanning results
 _SMTP_CACHE = {}
+
+# pyspf offers no scoped resolver injection: its dnspython backend resolves
+# through the process-wide dns.resolver.default_resolver.  This lock makes
+# temporarily pointing that default at a scan's resolver safe, so concurrent
+# scans cannot observe each other's resolver settings.
+_SPF_EVALUATION_LOCK = threading.Lock()
 
 MAILTO_REGEX = re.compile(
     r"(mailto):([\w\-!#$%&'*+-/=?^_`{|}~][\w\-.!#$%&'*+-/=?^_`{|}~]*@[\w\-.]+)(!\w+)?"
@@ -283,7 +290,30 @@ def starttls_scan(domain, smtp_timeout, smtp_localhost, smtp_ports, smtp_cache):
                 domain.starttls_results[server_and_port] = _SMTP_CACHE[server_and_port]
 
 
-def check_spf_record(record_text, domain, strict=2):
+def _evaluate_spf_query(query, record_text, resolver):
+    """Evaluate an SPF query, honoring the scan's resolver if one is given.
+
+    pyspf resolves nested include:/redirect= lookups through dnspython's
+    process-wide default resolver, so the scan's resolver is installed as
+    that default for the duration of the evaluation only.  The evaluation
+    lock is held for the whole evaluation and the previous default is
+    always restored, so resolver settings cannot leak between concurrent
+    scans.  Callers must not hold the lock when calling this function;
+    the ambiguous-result retry in check_spf_record() therefore happens
+    after this function returns and re-acquires the lock.
+    """
+    if resolver is None:
+        return query.check(spf=record_text)
+    with _SPF_EVALUATION_LOCK:
+        previous_resolver = dns.resolver.default_resolver
+        dns.resolver.default_resolver = resolver
+        try:
+            return query.check(spf=record_text)
+        finally:
+            dns.resolver.default_resolver = previous_resolver
+
+
+def check_spf_record(record_text, domain, strict=2, resolver=None):
     """Test to see if an SPF record is valid and correct.
 
     The record is tested by evaluating the response when we query
@@ -304,6 +334,13 @@ def check_spf_record(record_text, domain, strict=2):
         Valid values are True, False, and 2.  The last value is the
         most harsh.
 
+    resolver : dns.resolver.Resolver
+        The Resolver object to use for the DNS queries pyspf makes while
+        evaluating the record, including nested include:/redirect=
+        lookups.  Its lifetime bounds each such lookup.  If not given,
+        pyspf falls back to dnspython's default resolver and its own
+        per-lookup timeout, as before.
+
     """
     try:
         # Here I am using the IP address for
@@ -318,14 +355,22 @@ def check_spf_record(record_text, domain, strict=2):
         # Passing verbose=True causes the SPF library being used to
         # print out the SPF records encountered as include and
         # redirect cause other SPF records to be looked up.
+        query_kwargs = {}
+        if resolver is not None:
+            # pyspf's timeout is the per-lookup lifetime it passes to
+            # dnspython, so this bounds every nested lookup by the
+            # scan's timeout without changing pyspf's overall
+            # querytime limit for the whole evaluation.
+            query_kwargs["timeout"] = float(resolver.lifetime or resolver.timeout)
         query = spf.query(
             "100.27.42.254",
             "email_wizard@" + domain.domain_name,
             domain.domain_name,
             strict=strict,
             verbose=True,
+            **query_kwargs,
         )
-        response = query.check(spf=record_text)
+        response = _evaluate_spf_query(query, record_text, resolver)
 
         response_type = response[0]
         # A value of none means that no valid SPF record was obtained
@@ -354,7 +399,7 @@ def check_spf_record(record_text, domain, strict=2):
             # Now rerun the check with less strictness to get an
             # actual result.  (With strict=2, the SPF library stops
             # processing once it encounters an AmbiguityWarning.)
-            check_spf_record(record_text, domain, True)
+            check_spf_record(record_text, domain, True, resolver=resolver)
         else:
             # Everything checks out.  The SPF syntax seems valid.
             domain.valid_spf = True
@@ -461,7 +506,7 @@ def spf_scan(resolver, domain):
         resolver, domain.domain_name, domain, True
     )
     if record_text_following_redirect:
-        check_spf_record(record_text_following_redirect, domain)
+        check_spf_record(record_text_following_redirect, domain, resolver=resolver)
 
 
 def parse_dmarc_report_uri(uri):
@@ -845,9 +890,6 @@ def scan(
         DNS_RESOLVERS = dns_hostnames
     else:
         DNS_RESOLVERS = resolver.nameservers
-
-    # Every DNS lookup pyspf makes while evaluating a record uses dnspython's
-    # default resolver, not this scan's resolver or timeout (see #170).
 
     # Domain's constructor needs all these parameters because it does a DMARC
     # scan in its init
