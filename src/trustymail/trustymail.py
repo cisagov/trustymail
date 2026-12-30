@@ -891,7 +891,7 @@ def scan(
     else:
         DNS_RESOLVERS = resolver.nameservers
 
-        # Domain's constructor needs all these parameters because it does a DMARC
+    # Domain's constructor needs all these parameters because it does a DMARC
     # scan in its init
     domain = Domain(
         domain_name,
